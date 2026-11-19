@@ -28,13 +28,16 @@
 POSTMORTEM - "The cleanup that cleaned too much"          status: root cause known
 What happened : Wednesday night, cleanup.sh ran with an empty variable
                 and removed a folder it should never have touched
-Why it ran    : cron, as every night; nobody has dared to read the script
-Why it hurt   : the author left last month; no tests, no comments
+Why it ran    : cron, as every night, since long before this team existed
+Why it hurt   : no tests, no comments, no README; nobody has read the script
 Open item     : make the four night scripts safe before the next incident,
                 without changing what they are for
+Assigned to   : you, by Marta (tech lead). Her note: "There is no
+                documentation and I have no time. Read them, find out what
+                they really do, then make them safe."
 ```
 
-Four scripts still run every night from cron: a backup, a cache cleanup, a log rotation and a health check. They "work", which is exactly what the sysadmin who wrote them would have said too. The CTO wants the open item closed: a linter will tell you what is wrong, you will prove it by making each script fail the way it did on Wednesday, and then you will fix them.
+Four scripts still run every night from cron: a backup, a cache cleanup, a log rotation and a health check. They "work", which is exactly what whoever wrote them would have said too. The CTO wants the open item closed: a linter will tell you what is wrong, you will prove it by making each script fail the way it did on Wednesday, and then you will fix them.
 
 > [!IMPORTANT]
 > **Your mission**
