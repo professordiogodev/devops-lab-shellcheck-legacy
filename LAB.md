@@ -95,7 +95,21 @@ What does the second call do to the current directory?
 
 ## Part 3 - Fix them
 
-Fix each script in `scripts/` in place, with nano, for example `nano scripts/backup.sh` (`Ctrl+O`, `Enter` saves, `Ctrl+X` closes). Use these tools, and be able to say what each one does:
+**Start with the worked example.** `examples/health.fixed.sh` is `health.sh`, already fixed, with a comment on every change (`FIX 1` to `FIX 8`). Open both side by side and compare them line by line:
+
+```bash
+cat scripts/health.sh
+cat examples/health.fixed.sh
+```
+
+When every `FIX` makes sense, copy it over the original, and check that ShellCheck is now silent for that script:
+
+```bash
+cp examples/health.fixed.sh scripts/health.sh
+shellcheck scripts/health.sh
+```
+
+**Then fix the other three** (`backup.sh`, `cleanup.sh`, `rotate.sh`) the same way, with nano, for example `nano scripts/backup.sh` (`Ctrl+O`, `Enter` saves, `Ctrl+X` closes). After each one, run `shellcheck` on it until it prints nothing. The tools you need (the example uses several of them):
 
 - `#!/usr/bin/env bash` and `set -euo pipefail`
 - Quote every expansion: `"$var"`, `"${array[@]}"`
@@ -104,6 +118,34 @@ Fix each script in `scripts/` in place, with nano, for example `nano scripts/bac
 - `cd -- "$dir" || exit` (never `cd` without checking)
 - Loops over **globs** (`for f in "$dir"/*`), never `for f in $(ls ...)`
 - `$( )` instead of backticks, `--` before filenames that might start with `-`
+
+<details>
+<summary>Show a hint for backup.sh</summary>
+
+Loop over the files with a glob, not `ls`: `for f in "$src"/*; do`. Skip anything that is not a file (`[ -f "$f" ] || continue`), copy with quotes (`cp -- "$f" "$dest/$(basename -- "$f").bak"`), and count the files in the loop (`count=$((count + 1))`) instead of running `ls | wc -l` again.
+
+</details>
+
+<details>
+<summary>Show a hint for cleanup.sh</summary>
+
+This is the one that deleted the wrong folder. Refuse to run when `DATA_DIR` is not set (`: "${DATA_DIR:?DATA_DIR must be set}"`) or when the argument is empty (`[ -n "$subdir" ] || { echo usage...; exit 2; }`), check the folder exists (`[ -d "$target" ]`), and delete its contents with `find "$target" -mindepth 1 -delete` instead of `rm -rf $DATA_DIR/$SUBDIR/*`.
+
+</details>
+
+<details>
+<summary>Show a hint for rotate.sh</summary>
+
+`cd -- "$dir" || exit 1` before anything else. `shopt -s nullglob` makes `logs=(*.log)` an empty list when there are no logs, and `${#logs[@]}` is how many there are. ShellCheck does not accept `ls -t` to sort files, so list them oldest-last with `find`:
+
+```bash
+mapfile -t old < <(find . -maxdepth 1 -name '*.log' -printf '%T@ %f\n' | sort -rn | tail -n +$((keep + 1)) | cut -d' ' -f2-)
+rm -- "${old[@]}"
+```
+
+`%T@` is the modification time as a number, so `sort -rn` puts the newest first; `tail -n +4` keeps everything after the first 3.
+
+</details>
 
 Rules of the game:
 
