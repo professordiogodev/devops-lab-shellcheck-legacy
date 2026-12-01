@@ -1,21 +1,14 @@
 # LAB | Shell: Rescue the Legacy Scripts
 
+**In short:** four old scripts run every night, and one of them just deleted a folder by accident. You run a checking tool called ShellCheck, break each script on purpose to see the danger, then fix all four so they are safe.
+
+| You start with | You finish with |
+|----------------|-----------------|
+| four working but unsafe scripts in `scripts/` that nobody has read | the same four scripts doing the same job safely, with no ShellCheck warnings, and a green `verify.sh` |
+
 ## The situation
 
-```text
-POSTMORTEM - "The cleanup that cleaned too much"          status: root cause known
-What happened : Wednesday night, cleanup.sh ran with an empty variable
-                and removed a folder it should never have touched
-Why it ran    : cron, as every night, since long before this team existed
-Why it hurt   : no tests, no comments, no README; nobody has read the script
-Open item     : make the four night scripts safe before the next incident,
-                without changing what they are for
-Assigned to   : you, by Marta (tech lead). Her note: "There is no
-                documentation and I have no time. Read them, find out what
-                they really do, then make them safe."
-```
-
-Four scripts still run every night from cron: a backup, a cache cleanup, a log rotation and a health check. They "work", which is exactly what whoever wrote them would have said too. The CTO wants the open item closed: a linter will tell you what is wrong, you will prove it by making each script fail the way it did on Wednesday, and then you will fix them.
+On Wednesday night, `cleanup.sh` ran with an empty variable and removed a folder it should never have touched. Four scripts like it run every night from cron: a backup, a cache cleanup, a log rotation and a health check. Nobody has read them in years. Marta, the tech lead: *"Read them, find out what they really do, then make them safe."*
 
 > **Your mission**
 > - Run `shellcheck` and **understand** every finding, do not just silence it
@@ -102,7 +95,7 @@ What does the second call do to the current directory?
 
 ## Part 3 - Fix them
 
-Fix each script in `scripts/` in place. Use these tools, and be able to say what each one does:
+Fix each script in `scripts/` in place, with nano, for example `nano scripts/backup.sh` (`Ctrl+O`, `Enter` saves, `Ctrl+X` closes). Use these tools, and be able to say what each one does:
 
 - `#!/usr/bin/env bash` and `set -euo pipefail`
 - Quote every expansion: `"$var"`, `"${array[@]}"`
