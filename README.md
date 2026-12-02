@@ -62,6 +62,14 @@ The four legacy scripts are in `scripts/`. Open each one and read it before you 
 shellcheck scripts/*.sh
 ```
 
+**You should see** a long list. Each finding looks like this (shortened):
+
+```text
+In scripts/backup.sh line 7:
+         ^-------^ SC2045 (error): Iterating over ls output is fragile. Use globs.
+             ^--^ SC2086 (info): Double quote to prevent globbing and word splitting.
+```
+
 shellcheck prints a code (like `SC2086`), a line and an explanation. Open the wiki page for each code (`https://www.shellcheck.net/wiki/SC2086`): it has "problematic code" and "correct code" examples.
 
 1. How many findings does each script have? Make a small table: script, number of findings, codes.
@@ -75,7 +83,7 @@ shellcheck prints a code (like `SC2086`), a line and an explanation. Open the wi
 
 ## Part 2 - Break them on purpose
 
-Do these in a **scratch directory**, never against real data. First, from the root of this repo, remember where the scripts are: `export S="$PWD/scripts"`. For each hostile input, predict what the script will do, then run it.
+Do these in a **scratch directory** (`/tmp/lab`), never against real data. First, from the root of this repo, remember where the scripts are: `export S="$PWD/scripts"` (this gives the name `S` to the scripts folder, so the commands below can say `"$S"/backup.sh`). Each block below starts by moving into `/tmp/lab`, so you can run the blocks in any order. For each hostile input, **write your prediction first**, then run it and compare.
 
 **backup.sh**
 
@@ -87,6 +95,13 @@ echo hello > "src/my file.txt"; echo hi > src/plain.txt
 
 What happens to `my file.txt`? How many files does the final message report?
 
+<details>
+<summary>Show what happens</summary>
+
+You get `cp: target 'dir/my.bak': No such file or directory` and similar lines: the name `my file.txt` was cut at the space into `my` and `file.txt`, and `"dest dir"` was cut into `dest` and `dir`, so the copies went to the wrong places (look at `ls /tmp/lab`: there are now folders called `dest` and `dir`). The script then says `Backed up 2 files`, although there are 3 inputs and none was copied correctly: it reports success while failing.
+
+</details>
+
 **cleanup.sh**
 
 ```bash
@@ -95,7 +110,16 @@ DATA_DIR=/tmp/lab/data "$S"/cleanup.sh ""
 ls /tmp/lab/data/precious
 ```
 
-What happened to `keepme`? Now think about what the same script does when `DATA_DIR` is unset **and** the argument is `cache`. Do **not** run that one: write down, from the code, which path `rm -rf` would receive.
+What happened to `keepme`?
+
+<details>
+<summary>Show what happens</summary>
+
+`keepme` is gone, and so is the whole `precious` folder: with an empty argument the command became `rm -rf /tmp/lab/data//*`, which deletes **everything** under `data`, not just the cache. The script printed `done`, as if all was well.
+
+</details>
+
+Now think about what the same script does when `DATA_DIR` is unset **and** the argument is `cache`. Do **not** run that one: write down, from the code, which path `rm -rf` would receive.
 
 **rotate.sh**
 
@@ -108,12 +132,26 @@ for i in 1 2 3 4 5; do touch app$i.log; done
 
 What does the second call do to the current directory?
 
+<details>
+<summary>Show what happens</summary>
+
+The first call fails to enter the folder (the name has a space, so `cd` gets two words), but the script carries on and deletes logs **in the folder you were standing in**: after it only `app1.log`, `app2.log` and `app5.log` are left. The second call, with a folder that does not exist, does the same: `cd` fails, nothing stops the script, and it prints `kept 3 logs` and exits `0`. A cleanup script that silently works on the wrong folder is how data is lost.
+
+</details>
+
 **health.sh**
 
 ```bash
 "$S"/health.sh http://127.0.0.1:9 1; echo "exit: $?"
 "$S"/health.sh; echo "exit: $?"
 ```
+
+<details>
+<summary>Show what health.sh does</summary>
+
+With a dead address it prints `fail: http://127.0.0.1:9` and exits 1, which is acceptable. With no argument it should print a usage message and exit 2, but it runs `curl` with nothing, prints `curl: no URL specified` and a `[: ==: unary operator expected` error, loops, and ends with `fail:` and exit 1: the problem is hidden behind a wrong message.
+
+</details>
 
 > [!WARNING]
 > **Break it** For the worst bug, write a one-sentence incident report: what input, what the script did, what it should have done.
