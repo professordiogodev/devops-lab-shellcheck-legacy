@@ -27,6 +27,8 @@ Fork this repository, clone your fork, and run:
 ./setup.sh
 ```
 
+Run it **without** `sudo`.
+
 The four legacy scripts are in `scripts/`. Open each one and read it before you run anything. What does each do? Who calls it, with which arguments?
 
 ---
